@@ -1,0 +1,270 @@
+/* RESET + tipografía */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+html {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f4f4f4;
+  color: #111827;
+}
+a {
+  color: #005fa9;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+
+/* Cabecera */
+.jider {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  background:#2980b9;
+}
+.jider .titulo {
+  flex: 1;
+  text-align: center;
+  font-size: 1.25rem;
+  color: #fff;
+  font-weight: 700;
+}
+.jider .logo {
+  height: 42px;
+}
+
+
+/* Layout general */
+#pageNav a {
+  display: block;
+  color: #fff;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-bottom: 6px;
+  transition: 0.1s;
+}
+#pageNav a:hover {
+  background: #0055aa;
+}
+
+/************* relatedLinks styles **************/
+
+.relatedLinks {
+  margin-bottom: 20px;
+  background-color: rgba(255, 255, 255, 0.1); /* Un fondo semitransparente */
+  border-radius: 4px;
+  padding: 10px;
+}
+
+.relatedLinks h3 {
+  font-size: 14px;
+  color: #ffcc33; /* Un tono amarillo/dorado para destacar */
+  text-transform: uppercase; /* Ejemplo: convertir a mayúsculas */
+  margin-bottom: 10px;
+  border-bottom: 1px solid #ffcc33;
+  padding-bottom: 4px;
+}
+
+.relatedLinks hr {
+  border: 0;
+  margin: 6px 0;
+}
+
+
+.relatedLinks a {
+  font-size: 16px;
+  color: #ffffff; /* Un tono amarillo/dorado para destacar */
+  margin-bottom: 10px;
+  border: 1px solid #000000;
+  padding-bottom: 4px;
+}
+
+.relatedLinks a:hover,
+.relatedLinks a:focus {
+  font-size: 16px;
+  color: #ffffff; /* Un tono amarillo/dorado para destacar */
+  margin-bottom: 10px;
+  border: 1px solid #000000;
+  padding-bottom: 4px;
+  background-color: #53a6fa;
+  transform: scale(1.1); /* Efecto leve de agrandamiento */
+}
+
+/* Tarjeta simple reutilizable */
+.card {
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  box-shadow: 0 2px 6px #0001;
+}
+
+/* Botón principal */
+button {
+  background: #2980b9;
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 0.55rem 1.2rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:hover {
+  background: #2570a1;
+}
+
+/*////////////////////////////////////////////////////////////////////////////////*/
+/*////////////////////////////////////////////////////////////////////////////////*/
+/*////////////////////////////////////////////////////////////////////////////////*/
+
+/* ----  NAV plegable  ---- */
+#wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+#pageNav{
+  flex:0 0 var(--nav-w,250px);
+  max-width:var(--nav-w,250px);
+  padding:22px 5px;
+  display:flex; flex-direction:column;
+  transition:all .25s ease;
+  background-color: #cacaca;
+  border-right: #000000 solid 1px; /* Añadido borde derecho */
+}
+
+.nav-item{
+  display:flex; align-items:center; gap:14px;
+  color:#000000; font-weight:600;
+  border-radius:12px; padding:1px 1px;  
+  margin-bottom:18px; text-decoration:none;
+  transition:background .25s;
+}
+
+.nav-item-logout-link{
+  background-color: #dc3545;
+  color: #ffffff !important;
+}
+
+.nav-item-logout-link img{
+  filter: invert(1); /* Invierte el color del icono */
+}
+
+
+
+#pageNav a{
+  display:flex; align-items:center; gap:14px;
+  color:#000000; font-weight:600;
+  border-radius:12px;
+  padding:12px 14px;
+  margin-bottom:18px;
+  text-decoration:none;
+  transition:background .1s;
+}
+
+.nav-item:hover{ background:#616161; }
+
+.nav-ico{
+  width:28px; height:28px; flex:0 0 28px;
+  object-fit:contain;
+}
+
+
+/* estado “plegado” – se desplaza fuera de la pantalla */
+#wrapper.nav-collapsed{
+  --nav-w:80px;                 /* ¡más estrecho! */
+}
+#wrapper.nav-collapsed #pageNav{ padding:18px 1px; }
+#wrapper.nav-collapsed .nav-label,
+#wrapper.nav-collapsed .user-name{ display:none; }  /* oculta textos */
+#wrapper.nav-collapsed .nav-ico{ margin:0 auto; }   /* centra iconos */
+
+#wrapper.nav-collapsed .user-block{
+  justify-content:center;
+  margin-top:auto;              /* se queda abajo */
+}
+
+#content {
+  flex: 1;
+  padding: 20px;
+  overflow: auto;
+}
+
+/* botón */
+.nav-toggle {
+  background: none;
+  border: 10px solid transparent;
+  font-size: 1.6rem;
+  color: #fff;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0.2rem 0.4rem;
+  transition: transform 0.1s;
+  width: auto;
+}
+
+/* un pequeño giro cuando el menú está abierto */
+#wrapper:not(.nav-collapsed) .nav-toggle{ transform:rotate(90deg); }
+
+
+a.salir {
+  background-color: #dc3545;
+  margin-top: 5px;
+  text-align: center;
+}
+
+/* -------- Hover específico para 'Salir' -------- */
+a.salir:hover,
+a.salir:focus {
+  background-color: #bd2130;
+  border-color: #bd2130;
+  text-decoration: none;
+  transform: scale(1.1);
+}
+
+.user-block{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  background:#bdbdbd;
+  padding:12px 14px;
+  border-radius:12px;
+  color:#000;
+  margin-top:auto;              /* empuja al fondo del menú */
+}
+
+.nav-item:hover{ background:#0055aa; }
+
+/* icono */
+.nav-ico{
+  flex:0 0 32px;        /* ancho fijo */
+  width:32px;
+  height:32px;
+  object-fit:contain;
+}
+
+.user-block .letter {
+  flex:0 0 40px;
+  width:40px; height:40px;
+  border-radius:50%;
+  background:#000;
+  color:#fff;                   /* letra blanca dentro del círculo */
+  font-weight:700;
+  font-size:1.05rem;
+  display:flex;                 /* centra la letra */
+  align-items:center;
+  justify-content:center;
+}
+
+.user-name{ line-height:1.15; } /* menos aire vertical */
+
+.user-block strong {
+  color: #000000;
+  font-size: 1rem;
+}
+.user-block .small {
+  font-size: 0.8rem;
+  color: #000000;
+}
