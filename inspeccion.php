@@ -85,14 +85,11 @@ require 'preguntas.php';
                 $rst = $link->query('SELECT id,numero,marca,depto,accesorio,tipo FROM montacargas');
                 while ($row = $rst->fetch_assoc()) {
                     printf(
-                        '<option value="%s" data-tipo="%s">%s — %s — %s — %s — %s</option>',
+                        '<option value="%s" data-tipo="%s"> Montacargas %s (%s).</option>',
                         $row['id'],             //
                         $row['tipo'],           // se envía al JS
                         $row['numero'],
-                        $row['marca'],
-                        $row['depto'],
-                        $row['accesorio'],
-                        $row['tipo']
+                        $row['marca']
                     );
                 }
                 ?>

@@ -332,6 +332,52 @@ $res = $stmt->get_result();
 <script>
     document.addEventListener('DOMContentLoaded', () => {
 
+        document.body.addEventListener('click', e => {
+            const btn = e.target.closest('.validaBtn');
+            if (!btn) return;
+
+            /* guardamos la fila y el botón para manipularlos después */
+            const fila = btn.closest('tr');
+
+            /* deshabilita mientras se envía */
+            btn.disabled = true;
+            btn.textContent = '...';
+
+            const fd = new FormData();
+            fd.append('id', btn.dataset.id);
+
+            fetch('validar_inspeccion.php', {
+                method: 'POST',
+                body: fd
+            })
+            .then(r => r.json())
+            .then(js => {
+                if (js.ok) {
+                    /* 1. Cambiamos el botón por un badge "Validado" */
+                    const ok = document.createElement('span');
+                    ok.className = 'badge done';
+                    ok.textContent = 'Validado';
+                    btn.parentElement.replaceWith(ok);
+
+                    /* 2. Actualizamos la celda del coordinador */
+                    const coordCell = fila.querySelector('.coordCell');
+                    if (coordCell) {
+                        coordCell.innerHTML = `<span class="badge done">${js.coord}</span>`;
+                    }
+                } else {
+                    Swal.fire({ icon: 'error', title: js.msg || 'No se pudo validar' });
+                    btn.disabled = false;
+                    btn.textContent = 'Validar';
+                }
+            })
+            .catch(err => {
+                Swal.fire({ icon: 'error', title: err.message || 'Error de red' });
+                btn.disabled = false;
+                btn.textContent = 'Validar';
+            });
+        });
+
+
         /* referencias al diálogo */
         const dlg = document.getElementById('dlgFin');
         const txtFin = document.getElementById('txtFin');

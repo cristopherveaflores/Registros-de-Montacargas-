@@ -42,32 +42,49 @@ $where   = [];
 $params  = [];
 $types   = '';
 
-
 if ($turno !== '') {             // ‑‑> t.id = ?
     $where[]  = 't.id = ?';
     $types   .= 'i';
     $params[] = (int)$turno;
 }
-
 if ($fork !== '') {
     $where[]  = 'mc.id = ?';
     $types   .= 'i';
     $params[] = (int)$fork;
 }
-
 if ($desde !== '') {               // i.fecha >= ?
     $where[]  = 'm.fecha_recibe >= ?';
     $types   .= 's';
     $params[] = $desde;
 }
-
 if ($hasta !== '') {               // i.fecha <= ?
     $where[]  = 'm.fecha_recibe <= ?';
     $types   .= 's';
     $params[] = $hasta;
 }
 
-$whereSQL = $where ? ' AND ' . implode(' AND ', $where) : '';
+$whereSQL = $where ? implode(' AND ', $where) : '';
+
+$final_where_conditions = [];
+$final_types = '';
+$final_params = [];
+
+if ($_SESSION['usr_permisos'][3] === "mantenimiento") {
+    $final_where_conditions[] = 'm.operador_id = ?';
+    $final_types .= 'i';
+    $final_params[] = $_SESSION['uid'];
+}
+
+if ($whereSQL) {
+    $final_where_conditions[] = $whereSQL;
+    $final_types .= $types;
+    $final_params = array_merge($final_params, $params);
+}
+
+$final_where_clause = '';
+if (!empty($final_where_conditions)) {
+    $final_where_clause = 'WHERE ' . implode(' AND ', $final_where_conditions);
+}
 
 $empleados = $link->query("
     SELECT tress, nombre
@@ -82,18 +99,16 @@ SELECT  m.*,
         mc.tipo            AS tipo_monta,
         t.nombre           AS turno
 FROM    mantenimiento m
-JOIN    montacargas  mc ON mc.id = m.montacargas_id 
+JOIN    montacargas  mc ON mc.id = m.montacargas_id
 JOIN    turnos       t  ON t.id = m.turno_id
-WHERE   m.operador_id = ?
-$whereSQL   
+$final_where_clause
 ORDER BY m.fecha_recibe DESC, m.id DESC
 LIMIT 1000";
 
-$types   = 'i' . $types;       // el uid es entero
-$params  = array_merge([$_SESSION['uid']], $params);
-
 $stmt = $link->prepare($sql);
-$stmt->bind_param($types, ...$params);
+if ($final_types) {
+    $stmt->bind_param($final_types, ...$final_params);
+}
 $stmt->execute();
 $res = $stmt->get_result();
 

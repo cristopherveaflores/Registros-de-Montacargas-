@@ -72,6 +72,11 @@ if ($hasta !== '') {               // i.fecha <= ?
     $params[] = $hasta;
 }
 
+/*─── guardamos copia de los filtros para la 2ª consulta ───*/
+$where_filtros = $where;
+$types_filtros = $types;
+$params_filtros = $params;
+
 
 if ($_SESSION['usr_permisos'][3] === "operador") {
 
@@ -150,13 +155,18 @@ JOIN turnos      t ON t.id = i.turno_id
 LEFT JOIN prestamos p ON p.inspeccion_id = i.id
 
 WHERE i.horimetro_fin IS NULL
- " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
+ " . ($where_filtros ? 'AND ' . implode(' AND ', $where_filtros) : '') . "
 GROUP BY i.id
 ORDER BY i.fecha DESC, i.id DESC
 ";
 }
 
-$insp = $link->query($insQ)->fetch_all(MYSQLI_ASSOC);
+$stmt_insp = $link->prepare($insQ);
+if ($types_filtros) {
+    $stmt_insp->bind_param($types_filtros, ...$params_filtros);
+}
+$stmt_insp->execute();
+$insp = $stmt_insp->get_result()->fetch_all(MYSQLI_ASSOC);
 
 /*‑‑ préstamos de todas ESAS inspecciones en un solo tiro ‑‑*/
 $ids = array_column($insp, 'insp_id');
@@ -470,7 +480,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 });
 </script>
-// ...existing code...
 
 
 

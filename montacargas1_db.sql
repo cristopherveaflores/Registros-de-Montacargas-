@@ -467,22 +467,23 @@ CREATE TABLE `usuarios` (
   `usuario` varchar(30) NOT NULL,
   `nombre` varchar(100) NOT NULL,
   `password` varchar(40) NOT NULL,
+  `rol` varchar(100) NOT NULL,
   `status` enum('ACTIVO','INACTIVO') DEFAULT 'ACTIVO',
   `creado_en` timestamp NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Volcado de datos para la tabla `usuarios`
---
+-- Volcado de datospara la tabla `usuarios`
+--  se mofico esta base de datos el dia 7 noviembre para para eliminar dos tablas de roles
 
 INSERT INTO `usuarios` (`id`, `usuario`, `nombre`, `password`, `status`, `creado_en`) VALUES
-(1, 'juanp', 'Juan Pérez', '1234', 'ACTIVO', '2025-06-30 17:14:12'),
-(2, 'perezj', 'Perez Juan', '4321', 'ACTIVO', '2025-06-30 20:33:47'),
-(3, 'martinezp', 'Martinez Pablo', '1234', 'ACTIVO', '2025-07-01 16:05:44'),
-(4, 'nuneza', 'Nunez Antonio', '1234', 'ACTIVO', '2025-07-02 20:18:56'),
-(5, 'juarezo', 'Juarez Oscar', '1234', 'ACTIVO', '2025-07-11 17:57:02'),
-(6, 'tostadoj', 'Tostado Jorge', '1234', 'ACTIVO', '2025-07-18 17:16:18'),
-(7, 'dorantesA', 'Alejandro Dorantes', '1234', 'ACTIVO', '2025-10-09 15:23:25');
+(1, 'juanp', 'Juan Pérez', '1234', 'Operador', 'ACTIVO', '2025-06-30 17:14:12'),
+(2, 'perezj', 'Perez Juan', '4321', 'Operador',  'ACTIVO', '2025-06-30 20:33:47'),
+(3, 'martinezp', 'Martinez Pablo', '1234', 'Coordinador', 'ACTIVO', '2025-07-01 16:05:44'),
+(4, 'nuneza', 'Nunez Antonio', '1234','Coordinador',  'ACTIVO', '2025-07-02 20:18:56'),
+(5, 'juarezo', 'Juarez Oscar', '1234', 'Mantenimiento', 'ACTIVO', '2025-07-11 17:57:02'),
+(6, 'tostadoj', 'Tostado Jorge', '1234', 'Mantenimiento',  'ACTIVO', '2025-07-18 17:16:18'),
+(7, 'dorantesA', 'Alejandro Dorantes', '1234', 'Admisnistrador', 'ACTIVO', '2025-10-09 15:23:25');
 
 -- --------------------------------------------------------
 
