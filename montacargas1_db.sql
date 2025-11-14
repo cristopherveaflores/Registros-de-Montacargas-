@@ -473,41 +473,17 @@ CREATE TABLE `usuarios` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
--- Volcado de datospara la tabla `usuarios`
---  se mofico esta base de datos el dia 7 noviembre para para eliminar dos tablas de roles
+-- Volcado de datos para la tabla `usuarios`
+-- se mofico esta base de datos el dia 7 noviembre para para eliminar dos tablas de roles
 
-INSERT INTO `usuarios` (`id`, `usuario`, `nombre`, `password`, `status`, `creado_en`) VALUES
+INSERT INTO `usuarios` (`id`, `usuario`, `nombre`, `password`, `rol`, `status`, `creado_en`) VALUES
 (1, 'juanp', 'Juan Pérez', '1234', 'Operador', 'ACTIVO', '2025-06-30 17:14:12'),
-(2, 'perezj', 'Perez Juan', '4321', 'Operador',  'ACTIVO', '2025-06-30 20:33:47'),
+(2, 'perezj', 'Perez Juan', '4321', 'Operador', 'ACTIVO', '2025-06-30 20:33:47'),
 (3, 'martinezp', 'Martinez Pablo', '1234', 'Coordinador', 'ACTIVO', '2025-07-01 16:05:44'),
-(4, 'nuneza', 'Nunez Antonio', '1234','Coordinador',  'ACTIVO', '2025-07-02 20:18:56'),
+(4, 'nuneza', 'Nunez Antonio', '1234', 'Coordinador', 'ACTIVO', '2025-07-02 20:18:56'),
 (5, 'juarezo', 'Juarez Oscar', '1234', 'Mantenimiento', 'ACTIVO', '2025-07-11 17:57:02'),
-(6, 'tostadoj', 'Tostado Jorge', '1234', 'Mantenimiento',  'ACTIVO', '2025-07-18 17:16:18'),
-(7, 'dorantesA', 'Alejandro Dorantes', '1234', 'Admisnistrador', 'ACTIVO', '2025-10-09 15:23:25');
-
--- --------------------------------------------------------
-
---
--- Estructura de tabla para la tabla `usuario_rol`
---
-
-CREATE TABLE `usuario_rol` (
-  `usuario_id` int UNSIGNED NOT NULL,
-  `rol_id` tinyint UNSIGNED NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
-
---
--- Volcado de datos para la tabla `usuario_rol`
---
-
-INSERT INTO `usuario_rol` (`usuario_id`, `rol_id`) VALUES
-(1, 1),
-(3, 1),
-(2, 2),
-(4, 2),
-(5, 3),
-(6, 3),
-(7, 4);
+(6, 'tostadoj', 'Tostado Jorge', '1234', 'Mantenimiento', 'ACTIVO', '2025-07-18 17:16:18'),
+(7, 'dorantesA', 'Alejandro Dorantes', '1234', 'Administrador', 'ACTIVO', '2025-10-09 15:23:25');
 
 --
 -- Índices para tablas volcadas
@@ -567,13 +543,6 @@ ALTER TABLE `respuestas_mantenimiento`
   ADD PRIMARY KEY (`id`);
 
 --
--- Indices de la tabla `roles`
---
-ALTER TABLE `roles`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `codigo` (`codigo`);
-
---
 -- Indices de la tabla `turnos`
 --
 ALTER TABLE `turnos`
@@ -586,13 +555,6 @@ ALTER TABLE `turnos`
 ALTER TABLE `usuarios`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `usuario` (`usuario`);
-
---
--- Indices de la tabla `usuario_rol`
---
-ALTER TABLE `usuario_rol`
-  ADD PRIMARY KEY (`usuario_id`,`rol_id`),
-  ADD KEY `rol_id` (`rol_id`);
 
 --
 -- AUTO_INCREMENT de las tablas volcadas

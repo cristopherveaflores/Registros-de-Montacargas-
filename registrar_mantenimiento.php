@@ -65,28 +65,22 @@ require 'preguntas.php';
                     </option>";
                 }
                 ?>
-
-
-
-
-
             </select>
 
             <label>Número de montacargas:</label>
-            <select name="num_Montacargas"
-                id="id_Montacargas"
+            <select name="montacargas"
+                id="idMontacargas"
                 size="1"
                 onfocus="this.size=8"
                 onblur="this.size=1"
                 onchange="this.size=1; this.blur();"
-                required oninvalid="this.setCustomValidity('Selecciona un montacargas')"
-                oninput="this.setCustomValidity('')">
+                required>
                 <option value="" disabled selected hidden>Elige montacargas…</option>
                 <?php
                 $rst = $link->query('SELECT id,numero,marca,depto,accesorio,tipo FROM montacargas');
                 while ($row = $rst->fetch_assoc()) {
                     printf(
-                        '<option value="%s" data-tipo="%s"> Montacargas %s (%s).</option>',
+                        '<option value="%s" data-tipo="%s">Montacargas %s (%s)</option>',
                         $row['id'],             //
                         $row['tipo'],           // se envía al JS
                         $row['numero'],
@@ -95,7 +89,6 @@ require 'preguntas.php';
                 }
                 ?>
             </select>
-
 
             <!-- ------------- Bucle por sección -------------------------------->
             <?php

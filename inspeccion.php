@@ -95,29 +95,12 @@ require 'preguntas.php';
                 ?>
             </select>
 
-
-            <!--<label>Tipo de montacargas:</label>
-                <select name="tipo_Montacargas" id="tipo_Montacargas" required>
-                    <option value="" selected disabled>Selecciona una opción</option>
-                    <option value="Electrico">Eléctrico</option>
-                    <option value="Gas">Gas</option>
-                </select>-->
-
-            <fieldset> <!--HORIMETRO-->
-                <legend>Horimetro</legend>
-
-                <div class="checkbox-container">
-                        <label>Inicio:
-                            <input type="number" name="horimetro_Inicio" class="horimetro"
-                            placeholder="Horimetro de inicio"
-                            required oninvalid="this.setCustomValidity('Ingresa el horimetro de inicio')"
-                            oninput="this.setCustomValidity('')">
-                        </label>
-                </div>
-            </fieldset> <!--HORIMETRO-->
-
             <!-- =========  BLOQUE A OCULTAR HASTA ELEGIR MONTACARGAS  ========= -->
             <div id="bloque‑inspeccion" class="hidden">
+                <fieldset> <!--HORIMETRO-->
+                    <legend>Horimetro</legend>
+                    <label>Inicio: <input type="number" name="horimetro_Inicio" class="horimetro" placeholder="Horimetro de inicio" required oninvalid="this.setCustomValidity('Ingresa el horimetro de inicio')" oninput="this.setCustomValidity('')"></label>
+                </fieldset> <!--HORIMETRO-->
                 <!-- ------------- Bucle por sección -------------------------------->
                 <?php
                 foreach ($sections as $secName => $items):

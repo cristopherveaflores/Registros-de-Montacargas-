@@ -12,8 +12,8 @@ $link->set_charset('utf8mb4');
 $fecha      = $_POST['fecha']      ?? date('Y-m-d');
 $hora       = $_POST['Hora']       ?? date('H:i');
 $turno_id   = intval($_POST['turno']);                 // value = id de la tabla turnos
-$hori_ini   = $_POST['horimetro_Inicio'] ?: null;
-$hori_fin   = $_POST['horimetro_Fin']    ?: null;
+$hori_ini   = intval($_POST['horimetro_Inicio'] ?? 0); // Convertir a entero, default 0
+$hori_fin   = isset($_POST['horimetro_Fin']) ? intval($_POST['horimetro_Fin']) : null; // Mantener null si no existe
 $obs_texto  = $_POST['Observaciones_Comentarios'] ?? null;
 
 $num_mc_id = intval($_POST['num_Montacargas']);   //

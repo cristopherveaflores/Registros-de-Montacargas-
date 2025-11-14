@@ -6,9 +6,9 @@ require_once("funciones.php");
 $link = connectToDatabase();
 $link->set_charset('utf8mb4');
 
-if ($_SESSION['usr_permisos'][3] === "operador") {
+if (($_SESSION['usr_permisos'][3] ?? '') === "Operador") {
   $web_main    = "main_operador";
-} else if ($_SESSION['usr_permisos'][3] === "coordinador") {
+} else if (($_SESSION['usr_permisos'][3] ?? '') === "Coordinador") {
   $web_main    = "main_coordinador";
 }
 
@@ -207,13 +207,12 @@ while ($row = $r->fetch_assoc()) {
     ?>
     
     <div class="acciones">
-      <a class="btn-volver"
-        href="<?= $web_main ?>.php?selector=todos_registros">←volver</a>
+      <a class="btn-volver" href="javascript:history.back()">← volver</a>
 
       <?php
       /* Solo para coordinadores y mientras no se haya validado */
       if (
-        ($_SESSION['usr_permisos'][3] ?? '') === 'coordinador' &&
+        ($_SESSION['usr_permisos'][3] ?? '') === 'Coordinador' &&
         empty($encRes['coordinador'])
       ) {
         echo "

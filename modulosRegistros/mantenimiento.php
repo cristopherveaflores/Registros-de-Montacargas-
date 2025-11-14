@@ -42,76 +42,125 @@ $where   = [];
 $params  = [];
 $types   = '';
 
+
 if ($turno !== '') {             // ‑‑> t.id = ?
     $where[]  = 't.id = ?';
     $types   .= 'i';
     $params[] = (int)$turno;
 }
+
 if ($fork !== '') {
     $where[]  = 'mc.id = ?';
     $types   .= 'i';
     $params[] = (int)$fork;
 }
+
 if ($desde !== '') {               // i.fecha >= ?
     $where[]  = 'm.fecha_recibe >= ?';
     $types   .= 's';
     $params[] = $desde;
 }
+
 if ($hasta !== '') {               // i.fecha <= ?
     $where[]  = 'm.fecha_recibe <= ?';
     $types   .= 's';
     $params[] = $hasta;
 }
 
-$whereSQL = $where ? implode(' AND ', $where) : '';
-
-$final_where_conditions = [];
-$final_types = '';
-$final_params = [];
-
-if ($_SESSION['usr_permisos'][3] === "mantenimiento") {
-    $final_where_conditions[] = 'm.operador_id = ?';
-    $final_types .= 'i';
-    $final_params[] = $_SESSION['uid'];
-}
-
-if ($whereSQL) {
-    $final_where_conditions[] = $whereSQL;
-    $final_types .= $types;
-    $final_params = array_merge($final_params, $params);
-}
-
-$final_where_clause = '';
-if (!empty($final_where_conditions)) {
-    $final_where_clause = 'WHERE ' . implode(' AND ', $final_where_conditions);
-}
+$whereSQL = $where ? ' AND ' . implode(' AND ', $where) : '';
 
 $empleados = $link->query("
-    SELECT tress, nombre
-      FROM empleados
-     WHERE status = 'ACTIVO'
-     ORDER BY nombre")->fetch_all(MYSQLI_ASSOC);
+SELECT tress, nombre
+  FROM empleados
+ WHERE status = 'ACTIVO'
+ ORDER BY nombre")->fetch_all(MYSQLI_ASSOC);
+
+/*─── Paginación ────────────────────────────────*/
+$registros_por_pagina = 8;
+$pagina_actual = isset($_GET['pagina']) ? (int)$_GET['pagina'] : 1;
+if ($pagina_actual < 1) {
+    $pagina_actual = 1;
+}
+$offset = ($pagina_actual - 1) * $registros_por_pagina;
+
+// Guardar una copia de los parámetros y tipos para la consulta de conteo
+$count_params = $params;
+$count_types = $types;
 
 
-$sql = "
-SELECT  m.*,
-        mc.numero          AS montacargas,
-        mc.tipo            AS tipo_monta,
-        t.nombre           AS turno
-FROM    mantenimiento m
-JOIN    montacargas  mc ON mc.id = m.montacargas_id
-JOIN    turnos       t  ON t.id = m.turno_id
-$final_where_clause
-ORDER BY m.fecha_recibe DESC, m.id DESC
-LIMIT 1000";
+if ($_SESSION['usr_permisos'][3] === 'coordinador') {
+    $sql = "
+    SELECT  m.*,
+            mc.numero          AS montacargas,
+            mc.tipo            AS tipo_monta,
+            t.nombre           AS turno
+    FROM    mantenimiento m
+    JOIN    montacargas  mc ON mc.id = m.montacargas_id 
+    JOIN    turnos       t  ON t.id = m.turno_id
+    " . ($where ? 'WHERE ' . ltrim($whereSQL, ' AND ') : '') . "
+    ORDER BY m.fecha_recibe DESC, m.id DESC
+    LIMIT ? OFFSET ?";
+
+    $count_sql = "
+    SELECT COUNT(m.id)
+    FROM    mantenimiento m
+    JOIN    montacargas  mc ON mc.id = m.montacargas_id 
+    JOIN    turnos       t  ON t.id = m.turno_id
+    " . ($where ? 'WHERE ' . ltrim($whereSQL, ' AND ') : '');
+
+
+} else {
+    $sql = "
+    SELECT  m.*,
+            mc.numero          AS montacargas,
+            mc.tipo            AS tipo_monta,
+            t.nombre           AS turno
+    FROM    mantenimiento m
+    JOIN    montacargas  mc ON mc.id = m.montacargas_id 
+    JOIN    turnos       t  ON t.id = m.turno_id
+    WHERE   m.operador_id = ?
+    $whereSQL   
+    ORDER BY m.fecha_recibe DESC, m.id DESC
+    LIMIT ? OFFSET ?";
+
+    $count_sql = "
+    SELECT COUNT(m.id)
+    FROM    mantenimiento m
+    JOIN    montacargas  mc ON mc.id = m.montacargas_id 
+    JOIN    turnos       t  ON t.id = m.turno_id
+    WHERE   m.operador_id = ?
+    $whereSQL";
+}
+
+if ($_SESSION['usr_permisos'][3] !== 'coordinador') {
+    $types   = 'i' . $types;       // el uid es entero
+    $params  = array_merge([$_SESSION['uid']], $params);
+
+    $count_types = 'i' . $count_types;
+    $count_params = array_merge([$_SESSION['uid']], $count_params);
+}
+
+/*─── Contar total de registros para paginación ───*/
+$count_stmt = $link->prepare($count_sql);
+if ($count_types) {
+    $count_stmt->bind_param($count_types, ...$count_params);
+}
+$count_stmt->execute();
+$total_registros = $count_stmt->get_result()->fetch_row()[0];
+$total_paginas = ceil($total_registros / $registros_por_pagina);
+$count_stmt->close();
+
+/*─── Obtener registros para la página actual ─────*/
+$types .= 'ii';
+$params[] = $registros_por_pagina;
+$params[] = $offset;
 
 $stmt = $link->prepare($sql);
-if ($final_types) {
-    $stmt->bind_param($final_types, ...$final_params);
+if ($types) {
+    $stmt->bind_param($types, ...$params);
 }
 $stmt->execute();
 $res = $stmt->get_result();
-
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -120,6 +169,13 @@ $res = $stmt->get_result();
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Todos los registros</title>
+    <style>
+        .pagination { display: flex; justify-content: center; list-style: none; padding: 0; margin-top: 20px; }
+        .pagination li { margin: 0 5px; }
+        .pagination a { display: block; padding: 8px 16px; text-decoration: none; color: #09518b; border: 1px solid #ddd; }
+        .pagination a.active { background-color: #09518b; color: white; border: 1px solid #09518b; }
+        .pagination a:hover:not(.active) { background-color: #ddd; }
+    </style>
     <link rel="stylesheet" href="CSS/styleAllRegistros.css">
 </head>
 
@@ -241,6 +297,60 @@ $res = $stmt->get_result();
             <?php endif; ?>
         </tbody>
     </table>
+
+    <!-- Controles de paginación -->
+    <div class="pagination">
+        <?php
+        // Construir la URL base para los enlaces de paginación, conservando los filtros
+        $query_params = $_GET;
+        unset($query_params['pagina']);
+        $base_url = $web_main . '.php?' . http_build_query($query_params) . '&';
+
+        if ($pagina_actual > 1) {
+            echo "<li><a href='{$base_url}pagina=" . ($pagina_actual - 1) . "'>&laquo;</a></li>";
+        }
+
+        $paginas_a_mostrar = 10;
+        $mitad = floor($paginas_a_mostrar / 2);
+
+        $inicio = $pagina_actual - $mitad;
+        $fin = $pagina_actual + $mitad - 1;
+
+        if ($inicio < 1) {
+            $inicio = 1;
+            $fin = min($paginas_a_mostrar, $total_paginas);
+        }
+
+        if ($fin > $total_paginas) {
+            $fin = $total_paginas;
+            $inicio = max(1, $total_paginas - $paginas_a_mostrar + 1);
+        }
+
+        if ($inicio > 1) {
+            echo "<li><a href='{$base_url}pagina=1'>1</a></li>";
+            if ($inicio > 2) {
+                echo "<li><span>...</span></li>";
+            }
+        }
+
+        for ($i = $inicio; $i <= $fin; $i++) {
+            $active_class = ($i == $pagina_actual) ? 'active' : '';
+            echo "<li><a href='{$base_url}pagina=$i' class='$active_class'>$i</a></li>";
+        }
+
+        if ($fin < $total_paginas) {
+            if ($fin < $total_paginas - 1) {
+                echo "<li><span>...</span></li>";
+            }
+            echo "<li><a href='{$base_url}pagina=$total_paginas'>$total_paginas</a></li>";
+        }
+
+        if ($pagina_actual < $total_paginas) {
+            echo "<li><a href='{$base_url}pagina=" . ($pagina_actual + 1) . "'>&raquo;</a></li>";
+        }
+        ?>
+    </div>
+
     <!-- ── diálogo entrega ────────────────────────────────────────── -->
     <div id="dlgEntrega" class="dlg hidden">
         <div class="dlg-card">

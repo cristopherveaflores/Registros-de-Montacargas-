@@ -38,6 +38,8 @@ if ($_SESSION['usr_permisos'][3] === "operador") {
     $web_main    = "main_operador";
 } else if ($_SESSION['usr_permisos'][3] === "coordinador") {
     $web_main    = "main_coordinador";
+} else if ($_SESSION['usr_permisos'][3] === "seguridadhigiene") {
+    $web_main    = "main_seguridadHigiene";
 }
 
 
@@ -78,6 +80,20 @@ if ($hasta !== '') {               // i.fecha <= ?
 
 $whereSQL = $where ? ' AND ' . implode(' AND ', $where) : '';
 
+/*─── Paginación ────────────────────────────────*/
+$registros_por_pagina = 7;
+$pagina_actual = isset($_GET['pagina']) ? (int)$_GET['pagina'] : 1;
+if ($pagina_actual < 1) {
+    $pagina_actual = 1;
+}
+$offset = ($pagina_actual - 1) * $registros_por_pagina;
+
+// Guardar una copia de los parámetros y tipos para la consulta de conteo
+$count_params = $params;
+$count_types = $types;
+
+
+
 
 if ($_SESSION['usr_permisos'][3] === "operador") {
     $sql = "
@@ -93,16 +109,31 @@ JOIN   turnos      t ON t.id = i.turno_id
 WHERE  i.operador_id = ?      
 $whereSQL                     
 ORDER  BY i.fecha DESC , i.id DESC
-LIMIT  100";
+LIMIT  ? OFFSET ?";
 
     $types   = 'i' . $types;       // el uid es entero
     $params  = array_merge([$_SESSION['uid']], $params);
 
-    $stmt = $link->prepare($sql);
-    $stmt->bind_param($types, ...$params);
-    $stmt->execute();
-    $res = $stmt->get_result();
-} else if ($_SESSION['usr_permisos'][3] === "coordinador") {
+    // Para el conteo
+    $count_sql = "
+        SELECT COUNT(i.id) FROM inspeccion i
+        JOIN montacargas m ON m.id = i.montacargas_id
+        JOIN turnos t ON t.id = i.turno_id
+        WHERE i.operador_id = ? $whereSQL";
+    $count_types = 'i' . $count_types;
+    $count_params = array_merge([$_SESSION['uid']], $count_params);
+
+} else if (in_array($_SESSION['usr_permisos'][3], ["coordinador", "seguridadhigiene"])) {
+    // Para el conteo
+    $count_sql = "
+        SELECT COUNT(i.id)
+        FROM  inspeccion  i
+        JOIN  montacargas m ON m.id = i.montacargas_id
+        JOIN  turnos      t ON t.id = i.turno_id
+        " . ($where ? 'WHERE ' . implode(' AND ', $where) : '');
+
+
+    // Para los datos
     $sql = "
   SELECT i.*,
          t.nombre AS turno,
@@ -115,14 +146,32 @@ LIMIT  100";
   JOIN  turnos      t ON t.id = i.turno_id
   " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
   ORDER BY i.fecha DESC, i.id DESC
-  LIMIT 100
-";
+  LIMIT ? OFFSET ?";
 }
 
+/*─── Contar total de registros para paginación ───*/
+$count_stmt = $link->prepare($count_sql);
+if ($count_types) {
+    $count_stmt->bind_param($count_types, ...$count_params);
+}
+$count_stmt->execute();
+$total_registros = $count_stmt->get_result()->fetch_row()[0];
+$total_paginas = ceil($total_registros / $registros_por_pagina);
+$count_stmt->close();
+
+
+/*─── Obtener registros para la página actual ─────*/
+$types .= 'ii';
+$params[] = $registros_por_pagina;
+$params[] = $offset;
+
 $stmt = $link->prepare($sql);
-if ($types) $stmt->bind_param($types, ...$params);
+if ($types) {
+    $stmt->bind_param($types, ...$params);
+}
 $stmt->execute();
 $res = $stmt->get_result();
+
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -131,6 +180,13 @@ $res = $stmt->get_result();
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Todos los registros</title>
+    <style>
+        .pagination { display: flex; justify-content: center; list-style: none; padding: 0; margin-top: 20px; }
+        .pagination li { margin: 0 5px; }
+        .pagination a { display: block; padding: 8px 16px; text-decoration: none; color: #09518b; border: 1px solid #ddd; }
+        .pagination a.active { background-color: #09518b; color: white; border: 1px solid #09518b; }
+        .pagination a:hover:not(.active) { background-color: #ddd; }
+    </style>
     <link rel="stylesheet" href="CSS/styleAllRegistros.css">
 </head>
 
@@ -215,7 +271,7 @@ $res = $stmt->get_result();
             <tr>
                 <th></th>
                 <?php
-                if ($_SESSION['usr_permisos'][3] === "coordinador") {
+                if ($_SESSION['usr_permisos'][3] === "coordinador" ) {
                     echo "<th></th>";
                 }
                 ?>
@@ -242,16 +298,12 @@ $res = $stmt->get_result();
             ?>
                 <tr>
                     <?php
-                    if ($_SESSION['usr_permisos'][3] === "operador") {
-                        echo "<td style='width: 10%;'>
-                                <a href='" . $web_main . ".php?selector=registro_inspeccion&id=" . $row['id'] . "'
-                                   class='ver-link'>Ver registro</a>
-                            </td>";
-                    } else if ($_SESSION['usr_permisos'][3] === "coordinador") {
-                        echo "<td style='width: 10%;'>
-                                <a href='" . $web_main . ".php?selector=registro_inspeccion&id=" . $row['id'] . "'
-                                   class='ver-link'>Ver registro</a>
-                            </td>";
+                    echo "<td style='width: 10%;'>
+                            <a href='" . $web_main . ".php?selector=registro_inspeccion&id=" . $row['id'] . "'
+                               class='ver-link'>Ver registro</a>
+                        </td>";
+
+                    if ($_SESSION['usr_permisos'][3] === "coordinador") {
                         if ($row['coordinador']) {
                             echo "<td style='width: 1%;'>
                                 <span class='badge done'>Validado</span>
@@ -307,6 +359,59 @@ $res = $stmt->get_result();
         <?php endif; ?>
         </tbody>
     </table>
+
+    <!-- Controles de paginación -->
+    <div class="pagination">
+        <?php
+        // Construir la URL base para los enlaces de paginación, conservando los filtros
+        $query_params = $_GET;
+        unset($query_params['pagina']);
+        $base_url = $web_main . '.php?' . http_build_query($query_params) . '&';
+
+        if ($pagina_actual > 1) {
+            echo "<li><a href='{$base_url}pagina=" . ($pagina_actual - 1) . "'>&laquo;</a></li>";
+        }
+
+        $paginas_a_mostrar = 10;
+        $mitad = floor($paginas_a_mostrar / 2);
+
+        $inicio = $pagina_actual - $mitad;
+        $fin = $pagina_actual + $mitad - 1;
+
+        if ($inicio < 1) {
+            $inicio = 1;
+            $fin = min($paginas_a_mostrar, $total_paginas);
+        }
+
+        if ($fin > $total_paginas) {
+            $fin = $total_paginas;
+            $inicio = max(1, $total_paginas - $paginas_a_mostrar + 1);
+        }
+
+        if ($inicio > 1) {
+            echo "<li><a href='{$base_url}pagina=1'>1</a></li>";
+            if ($inicio > 2) {
+                echo "<li><span>...</span></li>";
+            }
+        }
+
+        for ($i = $inicio; $i <= $fin; $i++) {
+            $active_class = ($i == $pagina_actual) ? 'active' : '';
+            echo "<li><a href='{$base_url}pagina=$i' class='$active_class'>$i</a></li>";
+        }
+
+        if ($fin < $total_paginas) {
+            if ($fin < $total_paginas - 1) {
+                echo "<li><span>...</span></li>";
+            }
+            echo "<li><a href='{$base_url}pagina=$total_paginas'>$total_paginas</a></li>";
+        }
+
+        if ($pagina_actual < $total_paginas) {
+            echo "<li><a href='{$base_url}pagina=" . ($pagina_actual + 1) . "'>&raquo;</a></li>";
+        }
+        ?>
+    </div>
 
     <!-- ── diálogo horímetro fin ────────────────────────────────── -->
     <div id="dlgFin" class="dlg hidden">

@@ -12,6 +12,8 @@ $sent     = (int)($_REQUEST['sent'] ?? 0);
 $usuario  = trim($_POST['usuario'] ?? '');
 $password = $_POST['password'] ?? '';
 
+$error_msg = ''; // Variable para almacenar el mensaje de error
+
 if ($sent === 2) {                 // logout
     session_destroy();
     header('Location: login.php');
@@ -19,40 +21,51 @@ if ($sent === 2) {                 // logout
 }
 
 if ($sent === 1) {                 // intento de login
-    $sql = "SELECT u.id, u.usuario, u.nombre, u.password, u.status, r.codigo
+    $sql = "SELECT u.id, u.usuario, u.nombre, u.password, u.status, u.rol
               FROM usuarios u
-              LEFT JOIN usuario_rol ur ON ur.usuario_id = u.id
-              LEFT JOIN roles r        ON r.id = ur.rol_id
-             WHERE u.usuario = ?";
+              WHERE u.usuario = ?";
     $st  = $link->prepare($sql);
     $st->bind_param('s', $usuario);
     $st->execute();
     $rows = $st->get_result()->fetch_all(MYSQLI_ASSOC);
     $st->close();
+    
+    if (!$rows || !($password === ($rows[0]['password'] ?? null))) {
+        $error_msg = 'Usuario o contraseña incorrectos';
+    } else {
+        $u = $rows[0]; // Ahora es seguro acceder a $rows[0]
+        if ($u['status'] !== 'ACTIVO')  $error_msg = 'Usuario inactivo';
+    }
+    
+    if (!$error_msg) {
+        $_SESSION['uid']       = $u['id'];
+        $_SESSION['usuario']   = $u['usuario'];
+        $_SESSION['nombre']    = $u['nombre'];
+        $_SESSION['roles']     = [$u['rol']]; // El rol es un string, lo guardamos en un array para mantener compatibilidad
+        $_SESSION['usr_permisos'][3] = $u['rol'];
 
-    if (!$rows)                     error('Usuario no encontrado');
-    $u = $rows[0];
-    if ($u['status'] !== 'ACTIVO')  error('Usuario inactivo');
-    if ($password !== $u['password']) error('Contraseña incorrecta');
+        $dest = in_array('coordinador', $_SESSION['roles'])      ? 'main_coordinador.php'
+              : (in_array('operador', $_SESSION['roles'])        ? 'main_operador.php'
+              : (in_array('seguridadhigiene', $_SESSION['roles']) ? 'main_seguridadHigiene.php' // Corregido el espacio extra
+              : 'main_mantenimiento.php'));
 
-    $_SESSION['uid']       = $u['id'];
-    $_SESSION['usuario']   = $u['usuario'];
-    $_SESSION['nombre']    = $u['nombre'];
-    $_SESSION['roles']     = array_column($rows, 'codigo');
-    $_SESSION['usr_permisos'][3] = $u['codigo'];
-
-    $dest = in_array('coordinador', $_SESSION['roles'])      ? 'main_coordinador.php'
-          : (in_array('operador', $_SESSION['roles'])        ? 'main_operador.php'
-          : (in_array('seguridadhigiene ', $_SESSION['roles']) ? 'main_seguridadHigiene.php'
-          : 'main_mantenimiento.php'));
-
-    header("Location: $dest");
-    exit;
+        header("Location: $dest");
+        exit;
+    }
 }
 
 function error($msg){
-    echo "<script src='libs/sweetalert2/sweetalert2.all.min.js'></script>
-          <script>Swal.fire({icon:'error',text:'$msg'}).then(()=>history.back());</script>";
+    echo "
+        <script src='libs/sweetalert2/sweetalert2.all.min.js'></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                Swal.fire({
+                    icon:'error',
+                    text:'$msg',
+                    customClass: { htmlContainer: 'mensaje-error-login' },
+                }).then(() => history.back());
+            });
+        </script>";
     exit;
 }
 ?>
@@ -67,6 +80,13 @@ function error($msg){
 <link rel="icon" type="image/png" href="CSS/img/favicon.ico">
 
 <link href="CSS/styles_login.css" rel="stylesheet">
+<style>
+    .mensaje-error-login {
+        color: black !important; /* Letras negras */
+        font-size: 1.25rem !important; /* Tamaño de letra más grande */
+        font-weight: 500;
+    }
+</style>
 
 </head>
 <body>
@@ -96,5 +116,19 @@ function error($msg){
    <input type="hidden" name="sent" value="1">
 </form>
 
+<?php if ($error_msg): ?>
+<script src='libs/sweetalert2/sweetalert2.all.min.js'></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        Swal.fire({
+            icon: 'error',
+            text: '<?= $error_msg ?>',
+            customClass: {
+                htmlContainer: 'mensaje-error-login'
+            }
+        });
+    });
+</script>
+<?php endif; ?>
 </body>
 </html>

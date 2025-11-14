@@ -72,47 +72,15 @@ if ($hasta !== '') {               // i.fecha <= ?
     $params[] = $hasta;
 }
 
-/*─── guardamos copia de los filtros para la 2ª consulta ───*/
-$where_filtros = $where;
-$types_filtros = $types;
-$params_filtros = $params;
-
-
-if ($_SESSION['usr_permisos'][3] === "operador") {
-
-    $sql = "
-    SELECT  p.*,
-            m.numero , m.marca , m.tipo
-    FROM    prestamos   p
-    JOIN    montacargas m ON m.id = p.montacargas_id
-    JOIN    inspeccion  i ON i.id = p.inspeccion_id
-    JOIN    turnos      t ON t.id = i.turno_id
-    WHERE   p.operador_id = ?                            
-    " . ($where ? 'AND ' . implode(' AND ', $where) : '') . "
-    ORDER BY p.inspeccion_id DESC
-    LIMIT 100";
-
-    /* anteponemos el uid a los parámetros */
-    $types  = 'i' . $types;                  // uid es int
-    $params = array_merge([$USUARIO_ID], $params);
-} else if ($_SESSION['usr_permisos'][3] === "coordinador") {
-
-    $sql = "
-    SELECT  p.*,
-            m.numero , m.marca , m.tipo
-    FROM    prestamos   p
-    JOIN    montacargas m ON m.id = p.montacargas_id
-    JOIN    inspeccion  i ON i.id = p.inspeccion_id
-    JOIN    turnos      t ON t.id = i.turno_id
-    " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
-    ORDER BY p.inspeccion_id DESC
-    LIMIT 100";
+/*─── Paginación ────────────────────────────────*/
+$registros_por_pagina = 8;
+$pagina_actual = isset($_GET['pagina']) ? (int)$_GET['pagina'] : 1;
+if ($pagina_actual < 1) {
+    $pagina_actual = 1;
 }
-$stmt = $link->prepare($sql);
-if ($types) $stmt->bind_param($types, ...$params);
-$stmt->execute();
-$res = $stmt->get_result();
+$offset = ($pagina_actual - 1) * $registros_por_pagina;
 
+$whereSQL = $where ? 'WHERE ' . implode(' AND ', $where) : '';
 if ($_SESSION['usr_permisos'][3] === "coordinador") {
     $insQ = "
 SELECT  i.id                         AS insp_id,
@@ -131,10 +99,19 @@ FROM inspeccion  i
 JOIN montacargas m ON m.id = i.montacargas_id
 JOIN turnos      t ON t.id = i.turno_id       
 LEFT JOIN prestamos p ON p.inspeccion_id = i.id
- " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
+ $whereSQL
 GROUP BY i.id
 ORDER BY i.fecha DESC, i.id DESC
+LIMIT ? OFFSET ?
 ";
+    $count_sql = "
+    SELECT COUNT(i.id)
+    FROM inspeccion i
+    JOIN montacargas m ON m.id = i.montacargas_id
+    JOIN turnos      t ON t.id = i.turno_id
+    $whereSQL";
+
+
 } else if ($_SESSION['usr_permisos'][3] === "operador") {
     $insQ = "
 SELECT  i.id                         AS insp_id,
@@ -155,18 +132,41 @@ JOIN turnos      t ON t.id = i.turno_id
 LEFT JOIN prestamos p ON p.inspeccion_id = i.id
 
 WHERE i.horimetro_fin IS NULL
- " . ($where_filtros ? 'AND ' . implode(' AND ', $where_filtros) : '') . "
+ " . ($where ? 'AND ' . implode(' AND ', $where) : '') . "
 GROUP BY i.id
 ORDER BY i.fecha DESC, i.id DESC
+LIMIT ? OFFSET ?
 ";
+    $count_sql = "
+    SELECT COUNT(i.id)
+    FROM inspeccion i
+    JOIN montacargas m ON m.id = i.montacargas_id
+    JOIN turnos      t ON t.id = i.turno_id
+    WHERE i.horimetro_fin IS NULL 
+    " . ($where ? 'AND ' . implode(' AND ', $where) : '');
 }
 
-$stmt_insp = $link->prepare($insQ);
-if ($types_filtros) {
-    $stmt_insp->bind_param($types_filtros, ...$params_filtros);
+/*─── Contar total de registros para paginación ───*/
+$count_stmt = $link->prepare($count_sql);
+if ($types) {
+    $count_stmt->bind_param($types, ...$params);
 }
-$stmt_insp->execute();
-$insp = $stmt_insp->get_result()->fetch_all(MYSQLI_ASSOC);
+$count_stmt->execute();
+$total_registros = $count_stmt->get_result()->fetch_row()[0];
+$total_paginas = ceil($total_registros / $registros_por_pagina);
+$count_stmt->close();
+
+/*─── Obtener registros para la página actual ─────*/
+$types .= 'ii';
+$params[] = $registros_por_pagina;
+$params[] = $offset;
+
+$insp_stmt = $link->prepare($insQ);
+if ($types) {
+    $insp_stmt->bind_param($types, ...$params);
+}
+$insp_stmt->execute();
+$insp = $insp_stmt->get_result()->fetch_all(MYSQLI_ASSOC);
 
 /*‑‑ préstamos de todas ESAS inspecciones en un solo tiro ‑‑*/
 $ids = array_column($insp, 'insp_id');
@@ -209,6 +209,13 @@ foreach ($prestamos as $p) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Todos los registros</title>
     <link rel="stylesheet" href="CSS/styleAllRegistros.css">
+    <style>
+        .pagination { display: flex; justify-content: center; list-style: none; padding: 0; margin-top: 20px; }
+        .pagination li { margin: 0 5px; }
+        .pagination a { display: block; padding: 8px 16px; text-decoration: none; color: #09518b; border: 1px solid #ddd; }
+        .pagination a.active { background-color: #09518b; color: white; border: 1px solid #09518b; }
+        .pagination a:hover:not(.active) { background-color: #ddd; }
+    </style>
 </head>
 
 <body>
@@ -367,6 +374,59 @@ foreach ($prestamos as $p) {
             <?php endforeach; ?>
         </tbody>
     </table>
+    <!-- Controles de paginación -->
+    <div class="pagination">
+        <?php
+        // Construir la URL base para los enlaces de paginación, conservando los filtros
+        $query_params = $_GET;
+        unset($query_params['pagina']);
+        $base_url = $web_main . '.php?' . http_build_query($query_params) . '&';
+
+        if ($pagina_actual > 1) {
+            echo "<li><a href='{$base_url}pagina=" . ($pagina_actual - 1) . "'>&laquo;</a></li>";
+        }
+
+        $paginas_a_mostrar = 10;
+        $mitad = floor($paginas_a_mostrar / 2);
+
+        $inicio = $pagina_actual - $mitad;
+        $fin = $pagina_actual + $mitad - 1;
+
+        if ($inicio < 1) {
+            $inicio = 1;
+            $fin = min($paginas_a_mostrar, $total_paginas);
+        }
+
+        if ($fin > $total_paginas) {
+            $fin = $total_paginas;
+            $inicio = max(1, $total_paginas - $paginas_a_mostrar + 1);
+        }
+
+        if ($inicio > 1) {
+            echo "<li><a href='{$base_url}pagina=1'>1</a></li>";
+            if ($inicio > 2) {
+                echo "<li><span>...</span></li>";
+            }
+        }
+
+        for ($i = $inicio; $i <= $fin; $i++) {
+            $active_class = ($i == $pagina_actual) ? 'active' : '';
+            echo "<li><a href='{$base_url}pagina=$i' class='$active_class'>$i</a></li>";
+        }
+
+        if ($fin < $total_paginas) {
+            if ($fin < $total_paginas - 1) {
+                echo "<li><span>...</span></li>";
+            }
+            echo "<li><a href='{$base_url}pagina=$total_paginas'>$total_paginas</a></li>";
+        }
+
+        if ($pagina_actual < $total_paginas) {
+            echo "<li><a href='{$base_url}pagina=" . ($pagina_actual + 1) . "'>&raquo;</a></li>";
+        }
+        ?>
+    </div>
+
     <!-- ── diálogo hora fin ─────────────────────────────────────── -->
     <div id="dlgHora" class="dlg hidden">
         <div class="dlg-card">
@@ -389,7 +449,6 @@ foreach ($prestamos as $p) {
 </html>
 
 <script src="libs/sweetalert2/sweetalert2.all.min.js"></script>
-
 <script>
 document.addEventListener('DOMContentLoaded', () => {
 
@@ -399,8 +458,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnGuardar = document.getElementById('btnGuardarHora');
   const btnCancel  = document.getElementById('btnCancelHora');
 
-  let filaActual = null;        // <tr> del préstamo cuya hora vamos a cerrar
-  let celdaFinActual = null;    // <td> específica con data-id del préstamo
+  let filaActual = null;     // <tr> del préstamo cuya hora vamos a cerrar
 
   /* ───────────────────  CLICK GENERAL ───────────────────────── */
   document.addEventListener('click', e => {
@@ -425,9 +483,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (btnFin){
           filaActual = btnFin.closest('tr');
 
-          /* guardamos la celda exacta que contiene el data-id */
-          celdaFinActual = btnFin.closest('td.hfin-prestamos');
-
           /* hora actual HH:MM:SS */
           const ahora = new Date();
           txtHora.value = ahora.toLocaleTimeString('en-GB',{
@@ -439,22 +494,12 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   /* —— cancelar diálogo —— */
-  btnCancel.addEventListener('click', () => {
-      dlg.classList.add('hidden');
-      filaActual = null;
-      celdaFinActual = null;
-  });
+  btnCancel.addEventListener('click', () => dlg.classList.add('hidden'));
 
   /* —— guardar hora fin —— */
   btnGuardar.addEventListener('click', () => {
 
-      if (!filaActual || !celdaFinActual) {
-          Swal.fire({icon:'error',title:'No se pudo determinar el préstamo a cerrar'});
-          dlg.classList.add('hidden');
-          return;
-      }
-
-      const celdaFin = celdaFinActual;
+      const celdaFin = filaActual.querySelector('.hfin-prestamos[data-id]');
       const idPrest  = celdaFin.dataset.id;
       const horaFin  = txtHora.value;
 
@@ -470,8 +515,6 @@ document.addEventListener('DOMContentLoaded', () => {
             /* pinta la hora y cierra diálogo */
             celdaFin.textContent = horaFin;
             dlg.classList.add('hidden');
-            filaActual = null;
-            celdaFinActual = null;
         })
         .catch(err=>{
            Swal.fire({icon:'error',title:err.message||'Error de red'});
@@ -484,5 +527,4 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 <?php
-$stmt->close();
 $link->close();

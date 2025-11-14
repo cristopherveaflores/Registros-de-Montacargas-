@@ -74,7 +74,10 @@ $NOMBRE = $_SESSION['nombre'] ?? $_SESSION['usuario'];
             $selector = $_GET['selector'] ?? '';
             switch ($selector) {
                 case 'todos_registros':
-                    require 'modulosRegistros/allRegistrosparaSeguridadHigiene.php';
+                    require 'modulosRegistros/allRegistros.php';
+                    break;
+                case 'registro_inspeccion':
+                    require 'modulosRevisionRegistro/registro.php';
                     break;
                 default:
                     echo '<h3>Bienvenido, selecciona una opción del menú para ver los registros.</h3>';
@@ -82,7 +85,7 @@ $NOMBRE = $_SESSION['nombre'] ?? $_SESSION['usuario'];
             ?>
         </div>
     </div>
-
+    
     <script>
         /* ==========  menú plegable  ========== */
         document.addEventListener('DOMContentLoaded', () => {
