@@ -96,7 +96,9 @@ $count_types = $types;
 
 
 if ($_SESSION['usr_permisos'][3] === "operador") {
-    $sql = "
+    $USUARIO_NOMBRE = $_SESSION['nombre'];
+
+    $sql = " 
 SELECT i.*,
        t.nombre AS turno,
        m.numero,
@@ -106,22 +108,22 @@ SELECT i.*,
 FROM   inspeccion  i
 JOIN   montacargas m ON m.id = i.montacargas_id
 JOIN   turnos      t ON t.id = i.turno_id
-WHERE  i.operador_id = ?      
+WHERE  (i.operador_id = ? OR i.operador_reporta = ?)
 $whereSQL                     
 ORDER  BY i.fecha DESC , i.id DESC
 LIMIT  ? OFFSET ?";
 
-    $types   = 'i' . $types;       // el uid es entero
-    $params  = array_merge([$_SESSION['uid']], $params);
+    $types   = 'is' . $types;       // el uid es entero, el nombre es string
+    $params  = array_merge([$_SESSION['uid'], $USUARIO_NOMBRE], $params);
 
     // Para el conteo
     $count_sql = "
         SELECT COUNT(i.id) FROM inspeccion i
         JOIN montacargas m ON m.id = i.montacargas_id
         JOIN turnos t ON t.id = i.turno_id
-        WHERE i.operador_id = ? $whereSQL";
-    $count_types = 'i' . $count_types;
-    $count_params = array_merge([$_SESSION['uid']], $count_params);
+        WHERE (i.operador_id = ? OR i.operador_reporta = ?) $whereSQL";
+    $count_types = 'is' . $count_types;
+    $count_params = array_merge([$_SESSION['uid'], $USUARIO_NOMBRE], $count_params);
 
 } else if (in_array($_SESSION['usr_permisos'][3], ["coordinador", "seguridadhigiene"])) {
     // Para el conteo

@@ -9,7 +9,7 @@ if (!isset($_SESSION['uid'])) {
 }
 
 // integrar codigo para que ningun usuario que no sea operador regrese a login
-if (strcasecmp($_SESSION['usr_permisos'][3] ?? '', 'operador') !== 0) {
+if (strcasecmp($_SESSION['usr_permisos'][3] ?? '', 'operador') !== 0 && strcasecmp($_SESSION['usr_permisos'][3] ?? '', 'coordinador') !== 0) {
     header('Location: login.php');
     exit;
 }

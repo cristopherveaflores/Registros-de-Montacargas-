@@ -107,18 +107,17 @@ if ($_SESSION['usr_permisos'][3] === 'coordinador') {
     JOIN    montacargas  mc ON mc.id = m.montacargas_id 
     JOIN    turnos       t  ON t.id = m.turno_id
     " . ($where ? 'WHERE ' . ltrim($whereSQL, ' AND ') : '');
-
-
 } else {
+    $USUARIO_NOMBRE = $_SESSION['nombre'];
     $sql = "
     SELECT  m.*,
             mc.numero          AS montacargas,
             mc.tipo            AS tipo_monta,
             t.nombre           AS turno
     FROM    mantenimiento m
-    JOIN    montacargas  mc ON mc.id = m.montacargas_id 
+    JOIN    montacargas  mc ON mc.id = m.montacargas_id
     JOIN    turnos       t  ON t.id = m.turno_id
-    WHERE   m.operador_id = ?
+    WHERE   (m.operador_id = ? OR m.operador_recibe = ?)
     $whereSQL   
     ORDER BY m.fecha_recibe DESC, m.id DESC
     LIMIT ? OFFSET ?";
@@ -126,18 +125,18 @@ if ($_SESSION['usr_permisos'][3] === 'coordinador') {
     $count_sql = "
     SELECT COUNT(m.id)
     FROM    mantenimiento m
-    JOIN    montacargas  mc ON mc.id = m.montacargas_id 
+    JOIN    montacargas  mc ON mc.id = m.montacargas_id
     JOIN    turnos       t  ON t.id = m.turno_id
-    WHERE   m.operador_id = ?
+    WHERE   (m.operador_id = ? OR m.operador_recibe = ?)
     $whereSQL";
 }
 
 if ($_SESSION['usr_permisos'][3] !== 'coordinador') {
-    $types   = 'i' . $types;       // el uid es entero
-    $params  = array_merge([$_SESSION['uid']], $params);
+    $types   = 'is' . $types;       // el uid es entero, el nombre es string
+    $params  = array_merge([$_SESSION['uid'], $USUARIO_NOMBRE], $params);
 
-    $count_types = 'i' . $count_types;
-    $count_params = array_merge([$_SESSION['uid']], $count_params);
+    $count_types = 'is' . $count_types;
+    $count_params = array_merge([$_SESSION['uid'], $USUARIO_NOMBRE], $count_params);
 }
 
 /*─── Contar total de registros para paginación ───*/

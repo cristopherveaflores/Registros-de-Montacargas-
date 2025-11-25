@@ -1,4 +1,4 @@
-<?php
+<?php /*──vesion del dia 25 noviembre─*/
 /*────────────────────  DATA & SESSION  ────────────────────*/
 date_default_timezone_set('America/Tijuana');
 session_start();
@@ -20,8 +20,8 @@ if ($sent === 2) {                 // logout
     exit;
 }
 
-if ($sent === 1) {                 // intento de login
-    $sql = "SELECT u.id, u.usuario, u.nombre, u.password, u.status, u.rol
+if ($sent === 1) {                 // intento de login // INSERT INTO `usuarios` (`noemp`, `nombre`, `apellidos`, `evaluaciontecnica`, `lider`, 'rol' ,'usuario', 'password', `status`, `creado_en`) VALUES
+    $sql = "SELECT u.numeroDeEmpleado, u.usuario, u.nombre, u.password, u.status, u.rol
               FROM usuarios u
               WHERE u.usuario = ?";
     $st  = $link->prepare($sql);
@@ -38,7 +38,7 @@ if ($sent === 1) {                 // intento de login
     }
     
     if (!$error_msg) {
-        $_SESSION['uid']       = $u['id'];
+        $_SESSION['uid']       = $u['numeroDeEmpleado']; //  <- uid es el numeroDeEmpleado
         $_SESSION['usuario']   = $u['usuario'];
         $_SESSION['nombre']    = $u['nombre'];
         $_SESSION['roles']     = [$u['rol']]; // El rol es un string, lo guardamos en un array para mantener compatibilidad

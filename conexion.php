@@ -4,7 +4,7 @@
 define('DB_PASS',     'hirsh');    // ← tu contraseña
 define('DB_HOST',     'localhost');
 define('DB_USER',     'root');        // ← tu usuario
-define('DB_NAME',     'montacargas2_db');
+define('DB_NAME',     'montacargas3_db');
 
 
 function connectToDatabase(
