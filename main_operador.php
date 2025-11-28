@@ -17,6 +17,7 @@ if (strcasecmp($_SESSION['usr_permisos'][3] ?? '', 'operador') !== 0 && strcasec
 
 /* Nombre que pintaremos en el header */
 $NOMBRE = $_SESSION['nombre'] ?? $_SESSION['usuario'];
+
 ?>
 <!DOCTYPE html>
 <html lang="es">

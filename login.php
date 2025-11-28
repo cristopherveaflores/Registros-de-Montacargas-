@@ -1,4 +1,4 @@
-<?php /*──vesion del dia 25 noviembre─*/
+<?php
 /*────────────────────  DATA & SESSION  ────────────────────*/
 date_default_timezone_set('America/Tijuana');
 session_start();
@@ -21,7 +21,7 @@ if ($sent === 2) {                 // logout
 }
 
 if ($sent === 1) {                 // intento de login // INSERT INTO `usuarios` (`noemp`, `nombre`, `apellidos`, `evaluaciontecnica`, `lider`, 'rol' ,'usuario', 'password', `status`, `creado_en`) VALUES
-    $sql = "SELECT u.numeroDeEmpleado, u.usuario, u.nombre, u.password, u.status, u.rol
+    $sql = "SELECT u.*
               FROM usuarios u
               WHERE u.usuario = ?";
     $st  = $link->prepare($sql);
@@ -37,12 +37,22 @@ if ($sent === 1) {                 // intento de login // INSERT INTO `usuarios`
         if ($u['status'] !== 'ACTIVO')  $error_msg = 'Usuario inactivo';
     }
     
+
     if (!$error_msg) {
-        $_SESSION['uid']       = $u['numeroDeEmpleado']; //  <- uid es el numeroDeEmpleado
-        $_SESSION['usuario']   = $u['usuario'];
-        $_SESSION['nombre']    = $u['nombre'];
-        $_SESSION['roles']     = [$u['rol']]; // El rol es un string, lo guardamos en un array para mantener compatibilidad
+        $nombre = $u['nombre'];  $apellido = $u['apellidos']; $primernombre = explode(" ", trim($nombre)[0]);  $primerapellido = explode(" ", trim($apellido)[0]);
+
+        $_SESSION['uid']               = $u['noemp'];
+        $_SESSION['usuario']           = $u['usuario'];
+        $_SESSION['nombre'] = explode(" ", trim($u['nombre']))[0] . " " . explode(" ", trim($u['apellidos']))[0];
+        $_SESSION['evaluaciontecnica'] = $u['evaluaciontecnica'];
+        $_SESSION['lider']             = $u['lider'];
+        $_SESSION['roles']             = [$u['rol']]; // El rol es un string, lo guardamos en un array para mantener compatibilidad
+        $_SESSION['status']            = $u['status'];
+        $_SESSION['creado_en']         = $u['creado_en'];
         $_SESSION['usr_permisos'][3] = $u['rol'];
+        
+        
+        
 
         $dest = in_array('coordinador', $_SESSION['roles'])      ? 'main_coordinador.php'
               : (in_array('operador', $_SESSION['roles'])        ? 'main_operador.php'

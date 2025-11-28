@@ -125,30 +125,57 @@ LIMIT  ? OFFSET ?";
     $count_types = 'is' . $count_types;
     $count_params = array_merge([$_SESSION['uid'], $USUARIO_NOMBRE], $count_params);
 
-} else if (in_array($_SESSION['usr_permisos'][3], ["coordinador", "seguridadhigiene"])) {
-    // Para el conteo
-    $count_sql = "
-        SELECT COUNT(i.id)
-        FROM  inspeccion  i
-        JOIN  montacargas m ON m.id = i.montacargas_id
-        JOIN  turnos      t ON t.id = i.turno_id
-        " . ($where ? 'WHERE ' . implode(' AND ', $where) : '');
+// } else if (in_array($_SESSION['usr_permisos'][3], ["coordinador", "seguridadhigiene"])) {
+//     // Para el conteo
+//     $count_sql = "
+//         SELECT COUNT(i.id)
+//         FROM  inspeccion  i
+//         JOIN  montacargas m ON m.id = i.montacargas_id
+//         JOIN  turnos      t ON t.id = i.turno_id
+//         " . ($where ? 'WHERE ' . implode(' AND ', $where) : '');
 
 
-    // Para los datos
-    $sql = "
-  SELECT i.*,
-         t.nombre AS turno,
-         m.numero,
-         m.tipo,
-         i.horimetro_inicio AS h_ini,
-         i.horimetro_fin AS h_fin
-  FROM  inspeccion  i
-  JOIN  montacargas m ON m.id = i.montacargas_id
-  JOIN  turnos      t ON t.id = i.turno_id
-  " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
-  ORDER BY i.fecha DESC, i.id DESC
-  LIMIT ? OFFSET ?";
+//     // Para los datos
+//     $sql = "
+//   SELECT i.*,
+//          t.nombre AS turno,
+//          m.numero,
+//          m.tipo,
+//          i.horimetro_inicio AS h_ini,
+//          i.horimetro_fin AS h_fin
+//   FROM  inspeccion  i
+//   JOIN  montacargas m ON m.id = i.montacargas_id
+//   JOIN  turnos      t ON t.id = i.turno_id
+//   " . ($where ? 'WHERE ' . implode(' AND ', $where) : '') . "
+//   ORDER BY i.fecha DESC, i.id DESC
+//   LIMIT ? OFFSET ?";
+// }
+
+} else if ($_SESSION['usr_permisos'][3] === "coordinador") {
+    // Para el rol de coordinador, filtramos las inspecciones para que solo vea
+    // las de los operadores que tiene a su cargo.
+    // Esto se logra uniendo la tabla de inspecciones con la de usuarios
+    // y filtrando por la columna 'lider'.
+
+    // Agregamos la condición del líder al WHERE.
+    $where[] = 'u.lider = ?';
+    $types .= 's';
+    $params[] = $_SESSION['uid'];
+    // También para la consulta de conteo
+    $count_types .= 's';
+    $count_params[] = $_SESSION['uid'];
+
+    $whereSQL = ' WHERE ' . implode(' AND ', $where);
+
+    $count_sql = "SELECT COUNT(i.id) FROM inspeccion i JOIN montacargas m ON m.id = i.montacargas_id JOIN turnos t ON t.id = i.turno_id JOIN usuarios u ON i.operador_id = u.noemp $whereSQL";
+
+    $sql = "SELECT i.*, t.nombre AS turno, m.numero, m.tipo, i.horimetro_inicio AS h_ini, i.horimetro_fin AS h_fin FROM inspeccion i JOIN montacargas m ON m.id = i.montacargas_id JOIN turnos t ON t.id = i.turno_id JOIN usuarios u ON i.operador_id = u.noemp $whereSQL ORDER BY i.fecha DESC, i.id DESC LIMIT ? OFFSET ?";
+
+} else if ($_SESSION['usr_permisos'][3] === "seguridadhigiene") {
+    // El rol de seguridad e higiene sigue viendo todos los registros
+    $whereSQL = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+    $count_sql = "SELECT COUNT(i.id) FROM inspeccion i JOIN montacargas m ON m.id = i.montacargas_id JOIN turnos t ON t.id = i.turno_id $whereSQL";
+    $sql = "SELECT i.*, t.nombre AS turno, m.numero, m.tipo, i.horimetro_inicio AS h_ini, i.horimetro_fin AS h_fin FROM inspeccion i JOIN montacargas m ON m.id = i.montacargas_id JOIN turnos t ON t.id = i.turno_id $whereSQL ORDER BY i.fecha DESC, i.id DESC LIMIT ? OFFSET ?";
 }
 
 /*─── Contar total de registros para paginación ───*/
