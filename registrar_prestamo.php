@@ -18,11 +18,13 @@ $sqlEnc = "
             i.horimetro_inicio,
             i.horimetro_fin,
             i.operador_reporta,
-            i.coordinador,
+            i.coordinador AS coordinador_nombre,
+            u.lider AS lider_id,
             t.nombre             AS turno,
             m.numero, m.marca, m.tipo, m.depto
     FROM    inspeccion  i
     JOIN    montacargas m ON m.id = i.montacargas_id
+    JOIN    usuarios    u ON u.noemp = i.operador_id
     JOIN    turnos      t ON t.id = i.turno_id
     WHERE   i.id = ?                       /* ← id de la inspección */
 ";
@@ -30,7 +32,20 @@ $st = $link->prepare($sqlEnc);
 $st->bind_param('i', $idInsp);
 $st->execute();
 $encRes = $st->get_result()->fetch_assoc();
+$st->close();
+////////////////// Esta parte del codigo se realiza la busqueda del nombre del coordinador del usuario que este conectado ///////////////
+$coordinador_nombre = $encRes['coordinador_nombre'] ?? null;
 
+if (!$coordinador_nombre && !empty($encRes['lider_id'])) {
+    $lider_id = $encRes['lider_id'];
+    $stmt_coord = $link->prepare("SELECT nombre, apellidos FROM usuarios WHERE noemp = ?");
+    $stmt_coord->bind_param('i', $lider_id);
+    $stmt_coord->execute();
+    $coord_res = $stmt_coord->get_result()->fetch_assoc();
+    $coordinador_nombre = explode(" ", trim($coord_res['nombre']))[0] . " " . explode(" ", trim($coord_res['apellidos']))[0]; // con esta funcion se obtiene nombre y apellido
+    $stmt_coord->close();
+}
+/////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 
 
@@ -118,7 +133,7 @@ require 'preguntas.php';
                         <tr>
                             <td> <?= $encRes['operador_reporta'] ?></td>
                             <td id="tdCoord">
-                                <?= $encRes['coordinador'] ?: '—' ?>
+                                <?= htmlspecialchars(trim($coordinador_nombre)) ?: '-' ?>
                             </td>
                         </tr>
                     </table>

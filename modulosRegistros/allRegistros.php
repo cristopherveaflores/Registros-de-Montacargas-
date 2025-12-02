@@ -153,9 +153,7 @@ LIMIT  ? OFFSET ?";
 
 } else if ($_SESSION['usr_permisos'][3] === "coordinador") {
     // Para el rol de coordinador, filtramos las inspecciones para que solo vea
-    // las de los operadores que tiene a su cargo.
-    // Esto se logra uniendo la tabla de inspecciones con la de usuarios
-    // y filtrando por la columna 'lider'.
+    // las de los operadores que tiene a su cargo
 
     // Agregamos la condición del líder al WHERE.
     $where[] = 'u.lider = ?';
@@ -306,7 +304,7 @@ $res = $stmt->get_result();
                 ?>
                 <th>Fecha</th>
                 <th>Operador Reporta</th>
-                <th>Coordinador visto bueno</th>
+                <th>Visto bueno del coordinador</th>
                 <th>Turno</th>
                 <th>N. Montacargas</th>
                 <th>Tipo</th>
@@ -354,7 +352,7 @@ $res = $stmt->get_result();
                     <td style="width: 10%;"><?= htmlspecialchars($row['operador_reporta']) ?></td>
                     <td style="width: 10%;" class="coordCell">
                         <span class="badge <?= $row['coordinador'] ?? 'ongoing' ?>">
-                            <?= $row['coordinador'] ?: 'SIN COORDINADOR' ?>
+                            <?= $row['coordinador'] ?: 'SIN VALIDACIÓN' ?>
                         </span>
                     </td>
 

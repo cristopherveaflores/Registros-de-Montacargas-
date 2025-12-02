@@ -37,13 +37,11 @@ if ($sent === 1) {                 // intento de login // INSERT INTO `usuarios`
         if ($u['status'] !== 'ACTIVO')  $error_msg = 'Usuario inactivo';
     }
     
-
+       //  se agregan todos los nombres de las columnas de la tabla usuarios
     if (!$error_msg) {
-        $nombre = $u['nombre'];  $apellido = $u['apellidos']; $primernombre = explode(" ", trim($nombre)[0]);  $primerapellido = explode(" ", trim($apellido)[0]);
-
         $_SESSION['uid']               = $u['noemp'];
         $_SESSION['usuario']           = $u['usuario'];
-        $_SESSION['nombre'] = explode(" ", trim($u['nombre']))[0] . " " . explode(" ", trim($u['apellidos']))[0];
+        $_SESSION['nombre'] = explode(" ", trim($u['nombre']))[0] . " " . explode(" ", trim($u['apellidos']))[0]; // con esta funcion se obtiene nombre y apellido
         $_SESSION['evaluaciontecnica'] = $u['evaluaciontecnica'];
         $_SESSION['lider']             = $u['lider'];
         $_SESSION['roles']             = [$u['rol']]; // El rol es un string, lo guardamos en un array para mantener compatibilidad
@@ -53,17 +51,17 @@ if ($sent === 1) {                 // intento de login // INSERT INTO `usuarios`
         
         
         
-
+        //Se difinen las rutas despues de iniciar seccion apartir de su usuario  
         $dest = in_array('coordinador', $_SESSION['roles'])      ? 'main_coordinador.php'
               : (in_array('operador', $_SESSION['roles'])        ? 'main_operador.php'
-              : (in_array('seguridadhigiene', $_SESSION['roles']) ? 'main_seguridadHigiene.php' // Corregido el espacio extra
+              : (in_array('seguridadhigiene', $_SESSION['roles']) ? 'main_seguridadHigiene.php' 
               : 'main_mantenimiento.php'));
-
         header("Location: $dest");
         exit;
     }
 }
 
+// nuestra un mensaje de error cuando no se inicia seccion con las credenciales autorizadas.
 function error($msg){
     echo "
         <script src='libs/sweetalert2/sweetalert2.all.min.js'></script>
